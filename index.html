@@ -126,6 +126,9 @@ const TYPES = [
   {id:"cross",  n:"十字",   s:"クロセット／途中で4つに割れる"},
   {id:"bee",    n:"蜂",     s:"はち／飛び回って弾ける"},
   {id:"senrin", n:"千輪",   s:"せんりん／小さな花が咲き乱れる"},
+  {id:"bread",  n:"パンどろぼう風", s:"ユニーク／食パン＋怪盗マスク"},
+  {id:"pup",    n:"パウ犬風",   s:"ユニーク／パウ・パトロール風の子犬（帽子の色ランダム）"},
+  {id:"paw",    n:"パウ肉球",   s:"ユニーク／パウ・パトロール風の肉球バッジ"},
 ];
 const SOUNDS = [
   {id:"mortar",g:"launch", n:"打ち上げ音", s:"筒の「ボン」＋上昇中のシュワシュワ"},
@@ -500,6 +503,16 @@ function makeShell(){
 }
 
 /* 各種類の生成 ---------------------------------------------- */
+/* キャラクター風の型物：点列 [ux,uy,色] をそのまま花火の形にする（色は固定） */
+function ell(out,cx,cy,rx,ry,n,c,a0=0,a1=TAU){const m=N(n);for(let i=0;i<m;i++){const a=a0+(a1-a0)*i/m;out.push([cx+Math.cos(a)*rx,cy+Math.sin(a)*ry,c]);}}
+function seg(out,x0,y0,x1,y1,n,c){const m=N(n);for(let i=0;i<=m;i++){const f=i/m;out.push([x0+(x1-x0)*f,y0+(y1-y0)*f,c]);}}
+function fil(out,cx,cy,rx,ry,n,c,keep){const m=N(n);for(let i=0;i<m;i++){const r=Math.sqrt((i+.5)/m),a=i*2.39996,u=cx+Math.cos(a)*rx*r,v=cy+Math.sin(a)*ry*r;if(!keep||keep(u,v))out.push([u,v,c]);}}
+function shapeBurst(x,y,R,pts,oy){
+  const dr=.965,k=R*(1-dr)*1.12,rot=rnd(-.08,.08),cr=Math.cos(rot),sr=Math.sin(rot);
+  for(const [u,w,c] of pts){const v=w-oy;
+    mk(x,y,(u*cr-v*sr)*k+rnd(-.03,.03),(u*sr+v*cr)*k+rnd(-.03,.03),{dr,g:.008,life:rnd(84,96),sz:2.7,c});}
+}
+
 const BURST={
   peony(x,y,R,sh){
     const dr=.965,v0=R*(1-dr);
@@ -573,6 +586,31 @@ const BURST={
     const dr=.955,v0=R*(1-dr)*.55;
     for(let i=0,n=N(44);i<n;i++){const [a,b]=sphereVec(),s=v0*rnd(.5,1);
       mk(x,y,a*s,b*s,{dr,g:.012,life:rnd(75,110),sz:2.3,tl:6,buzz:1.1,fl:.15,c:sh.pc()});}
+  },
+  bread(x,y,R){
+    const P=[],G="#ffc24d",M="#a77bff",W="#ffffff";
+    ell(P,-.4,-.1,.4,.4,18,G,Math.PI,TAU); ell(P,.4,-.1,.4,.4,18,G,Math.PI,TAU);
+    seg(P,-.8,-.1,-.72,.8,12,G); seg(P,.8,-.1,.72,.8,12,G); seg(P,-.72,.8,.72,.8,16,G);
+    seg(P,-.7,.14,.7,.14,16,M); seg(P,-.7,.5,.7,.5,16,M);
+    for(const ex of [-.3,.3]){ell(P,ex,.32,.11,.11,10,W); fil(P,ex,.32,.04,.04,3,W);}
+    shapeBurst(x,y,R,P,.15);
+  },
+  pup(x,y,R){
+    const P=[],W="#fff1d6",O="#ff8c1a",K="#ff7eb6",hc=pick(["#3b82ff","#ff3b30","#ff7eb6","#ffe03d","#3ddc6e","#ff8c1a"]);
+    ell(P,0,.3,.55,.5,30,W);                                   // 顔
+    for(const sx of [-1,1]) ell(P,sx*.66,.12,.13,.3,12,O);     // 垂れ耳
+    ell(P,0,.54,.24,.16,14,W); fil(P,0,.43,.08,.05,4,K);      // マズルと鼻
+    for(const sx of [-1,1]) fil(P,sx*.22,.27,.07,.07,5,"#ffffff"); // 目
+    ell(P,0,.02,.5,.42,22,hc,Math.PI,TAU); fil(P,0,.02,.48,.4,16,hc,(u,v)=>v<.0); // 帽子
+    seg(P,-.64,.02,.64,.02,14,hc);                              // つば
+    shapeBurst(x,y,R,P,.2);
+  },
+  paw(x,y,R){
+    const P=[],B="#3b82ff",L="#bcd6ff",Y="#ffc24d";
+    for(const [cx,cy] of [[-.66,-.02],[-.24,-.5],[.24,-.5],[.66,-.02]]){ell(P,cx,cy,.17,.24,10,L); fil(P,cx,cy,.15,.22,9,B);}
+    ell(P,0,.42,.55,.42,26,L); fil(P,0,.42,.52,.39,30,B);
+    ell(P,0,.05,.98,.98,44,Y);
+    shapeBurst(x,y,R,P,.05);
   },
   senrin(x,y,R,sh){
     const m=9;

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ツイステ 属性試験 編成ツール</title>
+<style>
+:root{--bg:#14121c;--panel:#1f1c2b;--line:#352f4a;--tx:#ece8f6;--mut:#9d96b5;--ac:#d4af37;
+--fire:#e5533d;--water:#3d8be5;--wood:#4caf6a;--none:#a8a3b8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.6 system-ui,"Hiragino Sans","Noto Sans JP",sans-serif}
+header{padding:18px 16px 8px;max-width:980px;margin:auto}
+h1{font-size:20px;margin:0;color:var(--ac)}
+header p{margin:4px 0 0;color:var(--mut);font-size:13px}
+nav{display:flex;gap:6px;max-width:980px;margin:8px auto 0;padding:0 16px;flex-wrap:wrap}
+nav button{background:var(--panel);color:var(--mut);border:1px solid var(--line);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px}
+nav button.on{color:#111;background:var(--ac);border-color:var(--ac);font-weight:700}
+main{max-width:980px;margin:12px auto 60px;padding:0 16px}
+section{display:none}section.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 10px;color:var(--ac)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:3px}
+input,select,textarea{background:#15131f;color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:7px 8px;font-size:14px;width:100%}
+textarea{min-height:90px;font-family:ui-monospace,monospace;font-size:12px}
+button.pri,button.sec{border:0;border-radius:7px;padding:8px 14px;cursor:pointer;font-size:14px}
+button.pri{background:var(--ac);color:#111;font-weight:700}
+button.sec{background:#2d2940;color:var(--tx)}
+button.sm{padding:3px 8px;font-size:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 5px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--mut);font-weight:500;cursor:pointer}
+.tbl{overflow-x:auto}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;font-weight:700;color:#111}
+.a火{background:var(--fire)}.a水{background:var(--water)}.a木{background:var(--wood)}.a無{background:var(--none)}
+.team{border:1px solid var(--line);border-radius:8px;padding:10px;margin-top:8px;background:#181523}
+.team.first{border-color:var(--ac)}
+.members{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:6px}
+.m{background:#221f31;border-radius:6px;padding:6px 8px;font-size:13px}
+.m small{color:var(--mut);display:block}
+.score{font-size:18px;font-weight:700;color:var(--ac)}
+.mut{color:var(--mut);font-size:12px}
+.warn{color:#f0b35a;font-size:13px}
+.chk{flex-direction:row;align-items:center;gap:6px;color:var(--tx);font-size:14px}
+.chk input{width:auto}
+details summary{cursor:pointer;color:var(--mut);font-size:13px}
+.mults{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+.mults label{width:80px}
+</style>
+</head>
+<body>
+<header>
+  <h1>ツイステ 属性試験 編成ツール</h1>
+  <p>所有カードを登録 → 試験ごとに、所有カードだけから最適な編成を自動計算します。</p>
+</header>
+<nav id="nav">
+  <button data-t="cards" class="on">① 所有カード</button>
+  <button data-t="result">② 編成結果</button>
+  <button data-t="rules">③ 試験ルール設定</button>
+  <button data-t="data">④ バックアップ</button>
+</nav>
+<main>
+<section id="cards" class="on">
+  <div class="card">
+    <h2 id="formTitle">カードを追加</h2>
+    <div class="grid">
+      <label>キャラ名*<input id="f_char" placeholder="例：リドル"></label>
+      <label>カード名（任意）<input id="f_name" placeholder="例：ハーツ制服"></label>
+      <label>属性*<select id="f_attr"><option>火</option><option>水</option><option>木</option><option>無</option></select></label>
+      <label>タイプ<select id="f_type"><option>バランス</option><option>アタック</option><option>ディフェンス</option></select></label>
+      <label>レア度<select id="f_rare"><option>SSR</option><option>SR</option><option>R</option></select></label>
+      <label>ATK<input id="f_atk" type="number" min="0" placeholder="空欄=推定"></label>
+      <label>HP<input id="f_hp" type="number" min="0" placeholder="空欄=推定"></label>
+      <label>デュオ相手（キャラ名）<input id="f_duo" placeholder="任意"></label>
+    </div>
+    <div class="row">
+      <button class="pri" id="addBtn">追加</button>
+      <button class="sec" id="cancelEdit" style="display:none">編集をやめる</button>
+      <span class="mut">ATK/HPはゲーム内の育成後の数値を入力すると精度が上がります。</span>
+    </div>
+  </div>
+  <div class="card">
+    <h2>まとめて登録</h2>
+    <details><summary>1行1枚で貼り付け（キャラ名,カード名,属性,タイプ,レア,ATK,HP,デュオ相手）</summary>
+      <textarea id="bulk" placeholder="リドル,ハーツ制服,火,バランス,SSR,3200,5400,トレイ&#10;ジャック,,木,ディフェンス,SR,2100,6100,"></textarea>
+      <div class="row"><button class="sec" id="bulkBtn">取り込む</button><span class="mut" id="bulkMsg"></span></div>
+    </details>
+  </div>
+  <div class="card">
+    <h2>所有カード一覧（<span id="cnt">0</span>枚）</h2>
+    <div class="tbl"><table id="tbl"></table></div>
+    <p class="mut">「使用」のチェックを外すと、そのカードを編成計算から除外できます。</p>
+  </div>
+</section>
+
+<section id="result">
+  <div class="card">
+    <div class="grid">
+      <label>編成枚数<input id="deckN" type="number" min="3" max="6" value="5"></label>
+      <label>候補数/属性（精度↔速度）<input id="topK" type="number" min="5" max="16" value="10"></label>
+    </div>
+    <div class="row">
+      <label class="chk"><input type="checkbox" id="uniq" checked>同一キャラは1枚まで</label>
+      <button class="pri" id="runBtn">編成を計算</button>
+      <span class="mut" id="runMsg"></span>
+    </div>
+  </div>
+  <div id="out"></div>
+</section>
+
+<section id="rules">
+  <div class="card">
+    <h2>試験ごとの評価ルール（変更可）</h2>
+    <p class="mut">攻略情報に基づく初期値です（敵と同属性の自分側に対し、有利属性を高評価・不利属性を低評価）。環境や試験の更新に合わせて自由に調整できます。</p>
+    <div id="ruleBox"></div>
+    <div class="row"><button class="sec" id="resetRules">初期値に戻す</button></div>
+  </div>
+</section>
+
+<section id="data">
+  <div class="card">
+    <h2>バックアップ / 引き継ぎ</h2>
+    <p class="mut">データはこのブラウザ内に保存されます。端末変更時はここでコピー→貼り付けてください。</p>
+    <textarea id="json"></textarea>
+    <div class="row">
+      <button class="sec" id="exportBtn">現在のデータを表示</button>
+      <button class="sec" id="copyBtn">コピー</button>
+      <button class="pri" id="importBtn">この内容で読み込み</button>
+      <button class="sec" id="clearBtn">全削除</button>
+      <span class="mut" id="dataMsg"></span>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+const ATTRS=['火','水','木','無'];
+const DEFAULT_RULES=()=>({
+  fire:{name:'火属性の試験',m:{火:1.0,水:1.3,木:0.7,無:1.0},atk:0.4,hp:0.6,note:'敵が火：水が有利、木は不利（耐久試験寄りのためHP重視）'},
+  water:{name:'水属性の試験',m:{火:0.7,水:1.0,木:1.3,無:1.0},atk:0.5,hp:0.5,note:'敵が水：木が有利、火は不利'},
+  wood:{name:'木属性の試験',m:{火:1.3,水:0.7,木:1.0,無:1.0},atk:0.5,hp:0.5,note:'敵が木：火が有利、水は不利'},
+  all:{name:'全属性の試験',m:{火:1.0,水:1.0,木:1.0,無:1.0},atk:0.5,hp:0.5,balance:true,note:'火・水・木を満遍なく＋無属性2枚が目安（バランスボーナスあり）'},
+  none:{name:'無属性（ベーシック）試験',m:{火:1.0,水:1.0,木:1.0,無:1.0},atk:0.5,hp:0.5,note:'属性差なし。ステータス重視'}
+});
+const RARE_EST={SSR:1,SR:0.75,R:0.5};
+const KEY='twst-exam-tool-v1';
+let S=load();
+function load(){
+  try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.cards)return norm(j)}catch(e){}
+  return norm({});
+}
+function norm(j){
+  const r=DEFAULT_RULES();
+  const rules=j.rules||{};
+  for(const k in r){ if(rules[k]) r[k]={...r[k],...rules[k],m:{...r[k].m,...(rules[k].m||{})}}; }
+  return {cards:(j.cards||[]).map(c=>({...c})),rules:r,deck:j.deck||5,topK:j.topK||10,uniq:j.uniq!==false,seq:j.seq||1};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const $=id=>document.getElementById(id);
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+/* tabs */
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t));
+});
+
+/* cards */
+let editId=null,sortKey='char',sortDir=1;
+function cardFromForm(){
+  const char=$('f_char').value.trim();
+  if(!char){alert_('キャラ名を入力してください');return null}
+  const n=v=>{const x=parseInt(v,10);return isNaN(x)?null:x};
+  return {char,name:$('f_name').value.trim(),attr:$('f_attr').value,type:$('f_type').value,rare:$('f_rare').value,
+    atk:n($('f_atk').value),hp:n($('f_hp').value),duo:$('f_duo').value.trim(),use:true};
+}
+function alert_(m){$('bulkMsg').textContent=m;setTimeout(()=>$('bulkMsg').textContent='',3000);}
+$('addBtn').onclick=()=>{
+  const c=cardFromForm();if(!c)return;
+  if(editId){const i=S.cards.findIndex(x=>x.id===editId);c.id=editId;c.use=S.cards[i].use;S.cards[i]=c;stopEdit();}
+  else{c.id=S.seq++;S.cards.push(c);}
+  ['f_char','f_name','f_atk','f_hp','f_duo'].forEach(i=>$(i).value='');
+  save();renderCards();
+};
+function stopEdit(){editId=null;$('formTitle').textContent='カードを追加';$('addBtn').textContent='追加';$('cancelEdit').style.display='none';}
+$('cancelEdit').onclick=()=>{stopEdit();['f_char','f_name','f_atk','f_hp','f_duo'].forEach(i=>$(i).value='');};
+$('bulkBtn').onclick=()=>{
+  let ok=0,ng=0;
+  $('bulk').value.split('\n').forEach(line=>{
+    line=line.trim();if(!line)return;
+    const p=line.split(/[,，\t]/).map(s=>s.trim());
+    const [char,name,attr,type,rare,atk,hp,duo]=p;
+    if(!char||!ATTRS.includes(attr)){ng++;return}
+    const n=v=>{const x=parseInt(v,10);return isNaN(x)?null:x};
+    S.cards.push({id:S.seq++,char,name:name||'',attr,type:['アタック','ディフェンス','バランス'].includes(type)?type:'バランス',
+      rare:['SSR','SR','R'].includes((rare||'').toUpperCase())?rare.toUpperCase():'SR',atk:n(atk),hp:n(hp),duo:duo||'',use:true});ok++;
+  });
+  $('bulk').value='';$('bulkMsg').textContent=`${ok}枚取り込み`+(ng?`、${ng}行は形式エラー`:'');
+  save();renderCards();
+};
+function renderCards(){
+  $('cnt').textContent=S.cards.length;
+  const cols=[['char','キャラ'],['name','カード'],['attr','属性'],['type','タイプ'],['rare','レア'],['atk','ATK'],['hp','HP'],['duo','デュオ']];
+  const list=[...S.cards].sort((a,b)=>{
+    const x=a[sortKey]??'',y=b[sortKey]??'';
+    return (x>y?1:x<y?-1:0)*sortDir;
+  });
+  let h='<tr><th>使用</th>'+cols.map(c=>`<th data-k="${c[0]}">${c[1]}${sortKey===c[0]?(sortDir>0?'▲':'▼'):''}</th>`).join('')+'<th></th></tr>';
+  list.forEach(c=>{
+    h+=`<tr><td><input type="checkbox" data-use="${c.id}" ${c.use?'checked':''}></td>
+    <td>${esc(c.char)}</td><td>${esc(c.name)}</td><td><span class="tag a${c.attr}">${c.attr}</span></td>
+    <td>${c.type}</td><td>${c.rare}</td><td>${c.atk??'<span class=mut>推定</span>'}</td><td>${c.hp??'<span class=mut>推定</span>'}</td><td>${esc(c.duo)}</td>
+    <td><button class="sec sm" data-edit="${c.id}">編集</button> <button class="sec sm" data-del="${c.id}">削除</button></td></tr>`;
+  });
+  if(!list.length)h+='<tr><td colspan="10" class="mut">まだカードがありません。上のフォームから追加してください。</td></tr>';
+  const t=$('tbl');t.innerHTML=h;
+  t.querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(sortKey===k)sortDir*=-1;else{sortKey=k;sortDir=1}renderCards()});
+  t.querySelectorAll('[data-use]').forEach(e=>e.onchange=()=>{S.cards.find(c=>c.id==e.dataset.use).use=e.checked;save()});
+  t.querySelectorAll('[data-del]').forEach(e=>e.onclick=()=>{S.cards=S.cards.filter(c=>c.id!=e.dataset.del);save();renderCards()});
+  t.querySelectorAll('[data-edit]').forEach(e=>e.onclick=()=>{
+    const c=S.cards.find(x=>x.id==e.dataset.edit);editId=c.id;
+    $('f_char').value=c.char;$('f_name').value=c.name;$('f_attr').value=c.attr;$('f_type').value=c.type;$('f_rare').value=c.rare;
+    $('f_atk').value=c.atk??'';$('f_hp').value=c.hp??'';$('f_duo').value=c.duo;
+    $('formTitle').textContent='カードを編集';$('addBtn').textContent='更新';$('cancelEdit').style.display='';
+    scrollTo({top:0,behavior:'smooth'});
+  });
+}
+
+/* rules */
+function renderRules(){
+  let h='';
+  for(const k in S.rules){
+    const r=S.rules[k];
+    h+=`<div class="card" style="background:#181523"><b>${r.name}</b> <span class="mut">${esc(r.note)}</span>
+    <div class="mults">`+ATTRS.map(a=>`<label>${a}倍率<input type="number" step="0.05" min="0" data-r="${k}" data-a="${a}" value="${r.m[a]}"></label>`).join('')+
+    `<label>ATK重み<input type="number" step="0.1" min="0" data-r="${k}" data-w="atk" value="${r.atk}"></label>
+     <label>HP重み<input type="number" step="0.1" min="0" data-r="${k}" data-w="hp" value="${r.hp}"></label></div></div>`;
+  }
+  $('ruleBox').innerHTML=h;
+  $('ruleBox').querySelectorAll('input').forEach(i=>i.onchange=()=>{
+    const v=parseFloat(i.value);if(isNaN(v))return;
+    if(i.dataset.a)S.rules[i.dataset.r].m[i.dataset.a]=v;else S.rules[i.dataset.r][i.dataset.w]=v;
+    save();
+  });
+}
+$('resetRules').onclick=()=>{S.rules=DEFAULT_RULES();save();renderRules();};
+
+/* optimizer */
+function cardBase(c,maxA,maxH){
+  const e=RARE_EST[c.rare]||0.7;
+  const a=(c.atk==null?e*maxA:c.atk)/maxA, h=(c.hp==null?e*maxH:c.hp)/maxH;
+  return {a,h};
+}
+function solve(rule,pool,N,K,uniq){
+  const maxA=Math.max(1,...pool.map(c=>c.atk||0)),maxH=Math.max(1,...pool.map(c=>c.hp||0));
+  const sc=pool.map(c=>{const b=cardBase(c,maxA,maxH);return {c,s:1000*(rule.atk*b.a+rule.hp*b.h)*rule.m[c.attr]}});
+  // candidates: top K per attribute
+  let cand=[];
+  ATTRS.forEach(a=>{cand.push(...sc.filter(x=>x.c.attr===a).sort((p,q)=>q.s-p.s).slice(0,K))});
+  cand.sort((p,q)=>q.s-p.s);
+  const n=cand.length;if(n<N)return null;
+  const best=[]; // {score,idx}
+  const pick=new Array(N);
+  function leaf(sum){
+    let mult=1;
+    const chars=new Set();
+    for(let i=0;i<N;i++)chars.add(cand[pick[i]].c.char);
+    if(uniq&&chars.size<N)return;
+    let duo=0;
+    for(let i=0;i<N;i++){const d=cand[pick[i]].c.duo;if(d&&chars.has(d)&&d!==cand[pick[i]].c.char)duo++;}
+    mult+=Math.min(duo,N)*0.03;
+    if(rule.balance){
+      const cnt={火:0,水:0,木:0,無:0};
+      for(let i=0;i<N;i++)cnt[cand[pick[i]].c.attr]++;
+      const spread=(cnt.火>0)+(cnt.水>0)+(cnt.木>0);
+      mult+=spread*0.04; if(cnt.無===2)mult+=0.04; else if(cnt.無===1||cnt.無===3)mult+=0.02;
+    }
+    const total=sum*mult;
+    if(best.length<3||total>best[best.length-1].score){
+      best.push({score:total,idx:pick.slice(),duo,mult});best.sort((a,b)=>b.score-a.score);if(best.length>3)best.pop();
+    }
+  }
+  (function rec(start,depth,sum){
+    if(depth===N){leaf(sum);return}
+    for(let i=start;i<=n-(N-depth);i++){pick[depth]=i;rec(i+1,depth+1,sum+cand[i].s)}
+  })(0,0,0);
+  return best.map(b=>({score:b.score,duo:b.duo,mult:b.mult,members:b.idx.map(i=>cand[i])}));
+}
+function attrSummary(ms){
+  const cnt={火:0,水:0,木:0,無:0};ms.forEach(m=>cnt[m.c.attr]++);
+  return ATTRS.filter(a=>cnt[a]).map(a=>`<span class="tag a${a}">${a}×${cnt[a]}</span>`).join(' ');
+}
+$('runBtn').onclick=()=>{
+  S.deck=Math.max(3,Math.min(6,parseInt($('deckN').value)||5));
+  S.topK=Math.max(5,Math.min(16,parseInt($('topK').value)||10));
+  S.uniq=$('uniq').checked;save();
+  const pool=S.cards.filter(c=>c.use);
+  const out=$('out');
+  if(pool.length<S.deck){out.innerHTML=`<div class="card warn">編成には使用中のカードが${S.deck}枚以上必要です（現在${pool.length}枚）。</div>`;return}
+  $('runMsg').textContent='計算中…';out.innerHTML='';
+  setTimeout(()=>{
+    let h='';
+    const t0=performance.now();
+    for(const k in S.rules){
+      const rule=S.rules[k];
+      const res=solve(rule,pool,S.deck,S.topK,S.uniq);
+      h+=`<div class="card"><h2>${rule.name}</h2><div class="mut">${esc(rule.note)}</div>`;
+      if(!res||!res.length){h+='<p class="warn">条件を満たす編成が作れませんでした（同一キャラ制限などを確認してください）。</p></div>';continue}
+      res.forEach((t,i)=>{
+        h+=`<div class="team ${i?'':'first'}"><div><span class="mut">${i+1}位</span> <span class="score">${Math.round(t.score)}</span>
+        ${attrSummary(t.members)} ${t.duo?`<span class="mut">デュオ成立×${t.duo}</span>`:''}</div><div class="members">`+
+        t.members.map(m=>`<div class="m"><span class="tag a${m.c.attr}">${m.c.attr}</span> <b>${esc(m.c.char)}</b>
+          <small>${esc(m.c.name||'')} ${m.c.rare}/${m.c.type}</small>
+          <small>ATK ${m.c.atk??'推定'} / HP ${m.c.hp??'推定'}</small></div>`).join('')+'</div></div>';
+      });
+      h+='</div>';
+    }
+    out.innerHTML=h;
+    $('runMsg').textContent=`完了（${Math.round(performance.now()-t0)}ms）`;
+  },30);
+};
+
+/* data */
+$('exportBtn').onclick=()=>{$('json').value=JSON.stringify(S)};
+$('copyBtn').onclick=async()=>{
+  $('json').value=JSON.stringify(S);
+  try{await navigator.clipboard.writeText($('json').value);$('dataMsg').textContent='コピーしました'}
+  catch(e){$('json').select();$('dataMsg').textContent='選択しました。手動でコピーしてください'}
+};
+$('importBtn').onclick=()=>{
+  try{const j=JSON.parse($('json').value);S=norm(j);save();init();$('dataMsg').textContent='読み込みました'}
+  catch(e){$('dataMsg').textContent='形式が正しくありません'}
+};
+$('clearBtn').onclick=()=>{
+  if($('clearBtn').dataset.sure){S=norm({});save();init();$('clearBtn').textContent='全削除';delete $('clearBtn').dataset.sure;$('dataMsg').textContent='削除しました'}
+  else{$('clearBtn').dataset.sure=1;$('clearBtn').textContent='本当に削除？もう一度押す';setTimeout(()=>{delete $('clearBtn').dataset.sure;$('clearBtn').textContent='全削除'},3000)}
+};
+function init(){
+  $('deckN').value=S.deck;$('topK').value=S.topK;$('uniq').checked=S.uniq;
+  renderCards();renderRules();
+}
+init();
+</script>
+</body>
+</html>

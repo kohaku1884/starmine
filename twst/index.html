@@ -47,6 +47,7 @@ th{color:var(--mut);font-weight:500;cursor:pointer}
 details summary{cursor:pointer;color:var(--mut);font-size:13px}
 .mults{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
 .mults label{width:80px}
+.mg{display:flex;flex-direction:column;gap:6px;background:#181523;border-radius:8px;padding:8px}
 </style>
 </head>
 <body>
@@ -67,19 +68,24 @@ details summary{cursor:pointer;color:var(--mut);font-size:13px}
     <div class="grid">
       <label>キャラ名*<input id="f_char" placeholder="例：リドル"></label>
       <label>カード名（任意）<input id="f_name" placeholder="例：ハーツ制服"></label>
-      <label>属性*<select id="f_attr"><option>火</option><option>水</option><option>木</option><option>無</option></select></label>
-      <label>タイプ<select id="f_type"><option>バランス</option><option>アタック</option><option>ディフェンス</option></select></label>
       <label>レア度<select id="f_rare"><option>SSR</option><option>SR</option><option>R</option></select></label>
-      <label>ATK（Lv100）<input id="f_atk100" type="number" min="0" placeholder="空欄=未入力"></label>
-      <label>HP（Lv100）<input id="f_hp100" type="number" min="0" placeholder="空欄=未入力"></label>
-      <label>ATK（Lv120）<input id="f_atk120" type="number" min="0" placeholder="空欄=未入力"></label>
-      <label>HP（Lv120）<input id="f_hp120" type="number" min="0" placeholder="空欄=未入力"></label>
-      <label>育成状況<select id="f_grow"><option value="120">Lv120</option><option value="100">Lv100</option></select></label>
+      <label>タイプ<select id="f_type"><option>バランス</option><option>アタック</option><option>ディフェンス</option></select></label>
       <label>デュオ相手（キャラ名）<input id="f_duo" placeholder="任意"></label>
-      <label style="grid-column:span 2">マジック詳細<input id="f_magic" placeholder="例：敵全体に火ダメージ／味方のATK UP"></label>
+      <label>育成状況<select id="f_grow"><option value="120">Lv120</option><option value="100">Lv100</option></select></label>
     </div>
-    <div class="row"><label class="chk"><input type="checkbox" id="f_m3">マジック3 解放済み</label>
-      <span class="mut">Lv100／Lv120の値はゲーム内の素のステータスを入力。育成状況で計算に使う側を選びます。</span></div>
+    <div class="grid" style="margin-top:10px">
+      <label>ATK（Lv100）<input id="f_atk100" type="number" min="0"></label>
+      <label>HP（Lv100）<input id="f_hp100" type="number" min="0"></label>
+      <label>ATK（Lv120）<input id="f_atk120" type="number" min="0"></label>
+      <label>HP（Lv120）<input id="f_hp120" type="number" min="0"></label>
+    </div>
+    <div class="grid" style="margin-top:10px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+      <div class="mg"><label>マジック1 属性<select id="f_a1" class="at"><option>火</option><option>水</option><option>木</option><option>無</option></select></label><label>マジック1 詳細<input id="f_d1" placeholder="例：敵全体に火ダメージ"></label></div>
+      <div class="mg"><label>マジック2 属性<select id="f_a2" class="at"><option>火</option><option>水</option><option>木</option><option>無</option></select></label><label>マジック2 詳細<input id="f_d2"></label></div>
+      <div class="mg" id="mg3"><label>マジック3 属性（SSRのみ）<select id="f_a3" class="at"><option>火</option><option>水</option><option>木</option><option>無</option></select></label><label>マジック3 詳細<input id="f_d3"></label></div>
+    </div>
+    <div class="row"><label class="chk"><input type="checkbox" id="f_m3">マジック3 解放済み（SSRを3凸）</label>
+      <span class="mut">バトルでは解放済みなら M1〜M3 から2つ選べます。Lv100／Lv120は素のステータスを入力。</span></div>
     <div class="row">
       <button class="pri" id="addBtn">追加</button>
       <button class="sec" id="cancelEdit" style="display:none">編集をやめる</button>
@@ -88,8 +94,8 @@ details summary{cursor:pointer;color:var(--mut);font-size:13px}
   </div>
   <div class="card">
     <h2>まとめて登録</h2>
-    <details><summary>1行1枚で貼り付け（キャラ名,カード名,属性,タイプ,レア,マジック詳細,ATK100,HP100,ATK120,HP120,デュオ相手,育成100or120,マジック3有=1）</summary>
-      <textarea id="bulk" placeholder="リドル,ハーツ制服,火,バランス,SSR,敵全体に火ダメージ,5000,9000,5600,9900,トレイ,120,1"></textarea>
+    <details><summary>1行1枚で貼り付け（キャラ名,カード名,タイプ,レア,M1属性,M1詳細,M2属性,M2詳細,M3属性,M3詳細,ATK100,HP100,ATK120,HP120,デュオ,育成100/120,M3解放1/0）</summary>
+      <textarea id="bulk" placeholder="リドル,ハーツ制服,バランス,SSR,火,敵全体に火ダメージ,木,味方ATK UP,水,,5000,9000,5600,9900,トレイ,120,1"></textarea>
       <div class="row"><button class="sec" id="bulkBtn">取り込む</button><span class="mut" id="bulkMsg"></span></div>
     </details>
   </div>
@@ -108,7 +114,7 @@ details summary{cursor:pointer;color:var(--mut);font-size:13px}
   <div class="card">
     <div class="grid">
       <label>編成枚数<input id="deckN" type="number" min="3" max="6" value="5"></label>
-      <label>候補数/属性（精度↔速度）<input id="topK" type="number" min="5" max="16" value="10"></label>
+      <label>候補カード数（精度↔速度）<input id="topK" type="number" min="8" max="40" value="24"></label>
     </div>
     <div class="row">
       <label class="chk"><input type="checkbox" id="uniq" checked>同一キャラは1枚まで</label>
@@ -122,9 +128,8 @@ details summary{cursor:pointer;color:var(--mut);font-size:13px}
 <section id="rules">
   <div class="card">
     <h2>試験ごとの評価ルール（変更可）</h2>
-    <p class="mut">攻略情報に基づく初期値です（敵と同属性の自分側に対し、有利属性を高評価・不利属性を低評価）。環境や試験の更新に合わせて自由に調整できます。</p>
-    <div class="card" style="background:#181523"><b>マジック3の加点</b> <span class="mut">マジック3解放済みカードのカード評価値に掛ける加算率（%）。実際の効果に合わせて調整してください。</span>
-      <div class="mults"><label>加算率(%)<input type="number" id="m3bonus" step="1" min="0" value="5"></label></div></div>
+    <p class="mut">相性は 火→木→水→火 の順に有利（火は木に強く、木は水に強く、水は火に強い）。非「全属性」試験の敵は1属性のみで攻撃してきます。有利1.5倍／不利0.5倍は攻略サイトの記述をもとにした目安値です。倍率・ATK/HP重み・デュオ加点は自由に調整できます。</p>
+    <div class="card" style="background:#181523"><b>マジック3の加点</b> <span class="mut">マジック3の解放はSSRの3凸が条件との情報があります（出典：攻略サイトの記述）。解放済みのカードは、M1〜M3の中からその試験で有利な2つを自動で選んで評価します。</span></div>
     <div id="ruleBox"></div>
     <div class="row"><button class="sec" id="resetRules">初期値に戻す</button></div>
   </div>
@@ -149,35 +154,53 @@ details summary{cursor:pointer;color:var(--mut);font-size:13px}
 <script>
 const ATTRS=['火','水','木','無'];
 const DEFAULT_RULES=()=>({
-  fire:{name:'火属性の試験',m:{火:1.0,水:1.3,木:0.7,無:1.0},atk:0.4,hp:0.6,note:'敵が火：水が有利、木は不利（耐久試験寄りのためHP重視）'},
-  water:{name:'水属性の試験',m:{火:0.7,水:1.0,木:1.3,無:1.0},atk:0.5,hp:0.5,note:'敵が水：木が有利、火は不利'},
-  wood:{name:'木属性の試験',m:{火:1.3,水:0.7,木:1.0,無:1.0},atk:0.5,hp:0.5,note:'敵が木：火が有利、水は不利'},
-  all:{name:'全属性の試験',m:{火:1.0,水:1.0,木:1.0,無:1.0},atk:0.5,hp:0.5,balance:true,note:'火・水・木を満遍なく＋無属性2枚が目安（バランスボーナスあり）'},
-  none:{name:'無属性（ベーシック）試験',m:{火:1.0,水:1.0,木:1.0,無:1.0},atk:0.5,hp:0.5,note:'属性差なし。ステータス重視'}
+  fire:{name:'火属性の試験',m:{火:1.0,水:1.5,木:0.5,無:1.0},atk:0.4,hp:0.6,duo:0.03,note:'敵は火：水が有利、木は不利（耐久試験寄りのためHP重視）'},
+  water:{name:'水属性の試験',m:{火:0.5,水:1.0,木:1.5,無:1.0},atk:0.5,hp:0.5,duo:0.03,note:'敵は水：木が有利、火は不利'},
+  wood:{name:'木属性の試験',m:{火:1.5,水:0.5,木:1.0,無:1.0},atk:0.5,hp:0.5,duo:0.03,note:'敵は木：火が有利、水は不利'},
+  all:{name:'全属性の試験',m:{火:1.0,水:1.0,木:1.0,無:1.0},atk:0.5,hp:0.5,duo:0.03,balance:true,note:'敵は火・水・木・無を使う：火・水・木を満遍なく＋無属性マジック持ち2枚が目安'},
+  none:{name:'無属性（ベーシック）試験',m:{火:1.0,水:1.0,木:1.0,無:1.0},atk:0.5,hp:0.5,duo:0.08,note:'属性差なし。デュオ魔法のペアを揃えるのが重要とされる'}
 });
 const RARE_EST={SSR:1,SR:0.75,R:0.5};
-const KEY='twst-exam-tool-v1';
+const KEY='twst-exam-tool-v2',OLD_KEY='twst-exam-tool-v1';
 let S=load();
 function load(){
-  try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.cards)return norm(j)}catch(e){}
+  for(const k of [KEY,OLD_KEY]){try{const j=JSON.parse(localStorage.getItem(k));if(j&&j.cards)return norm(j)}catch(e){}}
   return norm({});
+}
+function mkMagics(c){
+  const m=Array.isArray(c.magics)?c.magics:[];
+  const at=x=>ATTRS.includes(x)?x:null;
+  const g=i=>({attr:at(m[i]&&m[i].attr),detail:(m[i]&&m[i].detail)||''});
+  const out=[g(0),g(1),g(2)];
+  if(!m.length&&c.attr){ // 旧形式の移行：単一属性をM1/M2に
+    out[0].attr=at(c.attr);out[1].attr=at(c.attr);out[0].detail=c.magic||'';
+  }
+  if(!out[0].attr)out[0].attr='無';
+  if(!out[1].attr)out[1].attr=out[0].attr;
+  return out;
 }
 function norm(j){
   const r=DEFAULT_RULES();
   const rules=j.rules||{};
-  for(const k in r){ if(rules[k]) r[k]={...r[k],...rules[k],m:{...r[k].m,...(rules[k].m||{})}}; }
+  const fresh=j.ver===2;
+  for(const k in r){ if(fresh&&rules[k]) r[k]={...r[k],...rules[k],m:{...r[k].m,...(rules[k].m||{})}}; }
   const cards=(j.cards||[]).map(c=>{c={...c};
-    if(c.atk!==undefined||c.hp!==undefined){ // 旧形式の移行
+    if(c.atk!==undefined||c.hp!==undefined){
       if(c.atk120===undefined)c.atk120=c.atk??null; if(c.hp120===undefined)c.hp120=c.hp??null;
-      delete c.atk;delete c.hp;c.grow=c.grow||'120';}
-    c.grow=c.grow==='100'?'100':'120';c.m3=!!c.m3;c.magic=c.magic||'';
+      delete c.atk;delete c.hp;}
+    c.grow=c.grow==='100'?'100':'120';c.m3=!!c.m3;
+    c.magics=mkMagics(c);delete c.attr;delete c.magic;
     ['atk100','hp100','atk120','hp120'].forEach(k=>{if(c[k]===undefined)c[k]=null});
+    c.duo=c.duo||'';c.name=c.name||'';c.use=c.use!==false;
     return c});
-  return {cards,rules:r,deck:j.deck||5,topK:j.topK||10,uniq:j.uniq!==false,seq:j.seq||1,m3bonus:j.m3bonus??5};
+  return {ver:2,cards,rules:r,deck:j.deck||5,topK:Math.max(8,Math.min(40,j.topK>16?j.topK:24)),uniq:j.uniq!==false,seq:j.seq||1};
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const $=id=>document.getElementById(id);
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+const tag=a=>`<span class="tag a${a}">${a}</span>`;
+const numOrNull=v=>{const x=parseInt(v,10);return isNaN(x)?null:x};
+const fmt=v=>v==null?'<span class=mut>未入力</span>':v;
 
 /* tabs */
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
@@ -186,81 +209,107 @@ document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
 });
 
 /* 内蔵データベース（検証できたデータのみ追加する） */
-const CARD_DB=[
-  // {char,name,attr,type,rare,magic,atk100,hp100,atk120,hp120,duo}
-];
-const numOrNull=v=>{const x=parseInt(v,10);return isNaN(x)?null:x};
-function stat(c,k){ // k: 'atk'|'hp'。育成状況の値、無ければ他方で代用
+// {char,name,type,rare,magics:[{attr,detail}x3],atk100,hp100,atk120,hp120,duo}
+const CARD_DB=[];
+
+function stat(c,k){
   const g=c.grow==='100'?'100':'120',o=g==='100'?'120':'100';
   const v=c[k+g];return v!=null?v:(c[k+o]!=null?c[k+o]:null);
 }
-/* cards */
+function usableMagics(c){ // マジック3はSSRで解放済みのときのみ
+  const l=[c.magics[0],c.magics[1]];
+  if(c.rare==='SSR'&&c.m3&&c.magics[2].attr)l.push(c.magics[2]);
+  return l;
+}
+
 let editId=null,sortKey='char',sortDir=1;
+const CLEAR_IDS=['f_char','f_name','f_atk100','f_hp100','f_atk120','f_hp120','f_duo','f_d1','f_d2','f_d3'];
 function cardFromForm(){
   const char=$('f_char').value.trim();
-  if(!char){alert_('キャラ名を入力してください');return null}
-  return {char,name:$('f_name').value.trim(),attr:$('f_attr').value,type:$('f_type').value,rare:$('f_rare').value,
+  if(!char){flash('キャラ名を入力してください');return null}
+  return {char,name:$('f_name').value.trim(),type:$('f_type').value,rare:$('f_rare').value,
     atk100:numOrNull($('f_atk100').value),hp100:numOrNull($('f_hp100').value),atk120:numOrNull($('f_atk120').value),hp120:numOrNull($('f_hp120').value),
-    grow:$('f_grow').value,m3:$('f_m3').checked,magic:$('f_magic').value.trim(),duo:$('f_duo').value.trim(),use:true};
+    grow:$('f_grow').value,m3:$('f_m3').checked&&$('f_rare').value==='SSR',duo:$('f_duo').value.trim(),use:true,
+    magics:[1,2,3].map(i=>({attr:$('f_a'+i).value,detail:$('f_d'+i).value.trim()}))};
 }
-function alert_(m){$('bulkMsg').textContent=m;setTimeout(()=>$('bulkMsg').textContent='',3000);}
+function flash(m){$('bulkMsg').textContent=m;setTimeout(()=>$('bulkMsg').textContent='',3000);}
+function syncM3(){const ssr=$('f_rare').value==='SSR';$('mg3').style.opacity=ssr?1:.4;$('f_m3').disabled=!ssr;if(!ssr)$('f_m3').checked=false;}
+$('f_rare').onchange=syncM3;
+function clearForm(){CLEAR_IDS.forEach(i=>$(i).value='');$('f_m3').checked=false;}
 $('addBtn').onclick=()=>{
   const c=cardFromForm();if(!c)return;
   if(editId){const i=S.cards.findIndex(x=>x.id===editId);c.id=editId;c.use=S.cards[i].use;S.cards[i]=c;stopEdit();}
   else{c.id=S.seq++;S.cards.push(c);}
-  CLEAR_IDS.forEach(i=>$(i).value='');$('f_m3').checked=false;
-  save();renderCards();
+  clearForm();save();renderCards();
 };
 function stopEdit(){editId=null;$('formTitle').textContent='カードを追加';$('addBtn').textContent='追加';$('cancelEdit').style.display='none';}
-const CLEAR_IDS=['f_char','f_name','f_atk100','f_hp100','f_atk120','f_hp120','f_duo','f_magic'];
-$('cancelEdit').onclick=()=>{stopEdit();CLEAR_IDS.forEach(i=>$(i).value='');$('f_m3').checked=false;};
+$('cancelEdit').onclick=()=>{stopEdit();clearForm();};
 $('bulkBtn').onclick=()=>{
   let ok=0,ng=0;
   $('bulk').value.split('\n').forEach(line=>{
     line=line.trim();if(!line)return;
     const p=line.split(/[,，\t]/).map(s=>s.trim());
-    const [char,name,attr,type,rare,magic,a100,h100,a120,h120,duo,grow,m3]=p;
-    if(!char||!ATTRS.includes(attr)){ng++;return}
-    S.cards.push({id:S.seq++,char,name:name||'',attr,type:['アタック','ディフェンス','バランス'].includes(type)?type:'バランス',
-      rare:['SSR','SR','R'].includes((rare||'').toUpperCase())?rare.toUpperCase():'SR',magic:magic||'',
-      atk100:numOrNull(a100),hp100:numOrNull(h100),atk120:numOrNull(a120),hp120:numOrNull(h120),duo:duo||'',
-      grow:grow==='100'?'100':'120',m3:m3==='1',use:true});ok++;
+    const [char,name,type,rare,a1,d1,a2,d2,a3,d3,A1,H1,A2,H2,duo,grow,m3]=p;
+    if(!char||!ATTRS.includes(a1)){ng++;return}
+    const rr=['SSR','SR','R'].includes((rare||'').toUpperCase())?rare.toUpperCase():'SR';
+    S.cards.push({id:S.seq++,char,name:name||'',type:['アタック','ディフェンス','バランス'].includes(type)?type:'バランス',rare:rr,
+      magics:[{attr:a1,detail:d1||''},{attr:ATTRS.includes(a2)?a2:a1,detail:d2||''},{attr:ATTRS.includes(a3)?a3:null,detail:d3||''}],
+      atk100:numOrNull(A1),hp100:numOrNull(H1),atk120:numOrNull(A2),hp120:numOrNull(H2),duo:duo||'',
+      grow:grow==='100'?'100':'120',m3:rr==='SSR'&&m3==='1',use:true});ok++;
   });
   $('bulk').value='';$('bulkMsg').textContent=`${ok}枚取り込み`+(ng?`、${ng}行は形式エラー`:'');
   save();renderCards();
 };
-const fmt=v=>v==null?'<span class=mut>未入力</span>':v;
+function magicCell(c){
+  return c.magics.map((m,i)=>{
+    if(i===2&&!(c.rare==='SSR'))return '';
+    const on=i<2||c.m3;
+    return `<div style="${on?'':'opacity:.4'}">M${i+1} ${m.attr?tag(m.attr):'-'} <span class="mut">${esc(m.detail)}</span></div>`;
+  }).join('');
+}
 function renderCards(){
   $('cnt').textContent=S.cards.length;
-  const cols=[['char','キャラ'],['name','カード'],['attr','属性'],['type','タイプ'],['rare','レア'],['magic','マジック詳細'],['atk120','ATK'],['hp120','HP'],['grow','育成'],['m3','M3'],['duo','デュオ']];
-  const list=[...S.cards].sort((a,b)=>{
-    const x=a[sortKey]??'',y=b[sortKey]??'';
-    return (x>y?1:x<y?-1:0)*sortDir;
-  });
+  const cols=[['char','キャラ'],['name','カード'],['rare','レア'],['type','タイプ'],['magics','マジック(属性/詳細)'],['atk120','ATK'],['hp120','HP'],['grow','育成'],['m3','M3解放'],['duo','デュオ']];
+  const val=(c,k)=>k==='magics'?c.magics[0].attr:(c[k]??'');
+  const list=[...S.cards].sort((a,b)=>{const x=val(a,sortKey),y=val(b,sortKey);return (x>y?1:x<y?-1:0)*sortDir});
   let h='<tr><th>使用</th>'+cols.map(c=>`<th data-k="${c[0]}">${c[1]}${sortKey===c[0]?(sortDir>0?'▲':'▼'):''}</th>`).join('')+'<th></th></tr>';
   list.forEach(c=>{
     h+=`<tr><td><input type="checkbox" data-use="${c.id}" ${c.use?'checked':''}></td>
-    <td>${esc(c.char)}</td><td>${esc(c.name)}</td><td><span class="tag a${c.attr}">${c.attr}</span></td>
-    <td>${c.type}</td><td>${c.rare}</td><td style="white-space:normal;min-width:120px">${esc(c.magic||'')}</td>
+    <td>${esc(c.char)}</td><td>${esc(c.name)}</td><td>${c.rare}</td><td>${c.type}</td>
+    <td style="white-space:normal;min-width:190px">${magicCell(c)}</td>
     <td>${fmt(stat(c,'atk'))}</td><td>${fmt(stat(c,'hp'))}</td>
     <td><select data-grow="${c.id}"><option value="120" ${c.grow==='120'?'selected':''}>Lv120</option><option value="100" ${c.grow==='100'?'selected':''}>Lv100</option></select></td>
-    <td><input type="checkbox" data-m3="${c.id}" ${c.m3?'checked':''}></td><td>${esc(c.duo)}</td>
+    <td>${c.rare==='SSR'?`<input type="checkbox" data-m3="${c.id}" ${c.m3?'checked':''}>`:'<span class=mut>-</span>'}</td><td>${esc(c.duo)}</td>
     <td><button class="sec sm" data-edit="${c.id}">編集</button> <button class="sec sm" data-del="${c.id}">削除</button></td></tr>`;
   });
-  if(!list.length)h+='<tr><td colspan="13" class="mut">まだカードがありません。上のフォームから追加してください。</td></tr>';
+  if(!list.length)h+='<tr><td colspan="12" class="mut">まだカードがありません。上のフォームから追加してください。</td></tr>';
   const t=$('tbl');t.innerHTML=h;
   t.querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(sortKey===k)sortDir*=-1;else{sortKey=k;sortDir=1}renderCards()});
   t.querySelectorAll('[data-use]').forEach(e=>e.onchange=()=>{S.cards.find(c=>c.id==e.dataset.use).use=e.checked;save()});
   t.querySelectorAll('[data-grow]').forEach(e=>e.onchange=()=>{S.cards.find(c=>c.id==e.dataset.grow).grow=e.value;save();renderCards()});
-  t.querySelectorAll('[data-m3]').forEach(e=>e.onchange=()=>{S.cards.find(c=>c.id==e.dataset.m3).m3=e.checked;save()});
+  t.querySelectorAll('[data-m3]').forEach(e=>e.onchange=()=>{S.cards.find(c=>c.id==e.dataset.m3).m3=e.checked;save();renderCards()});
   t.querySelectorAll('[data-del]').forEach(e=>e.onclick=()=>{S.cards=S.cards.filter(c=>c.id!=e.dataset.del);save();renderCards()});
   t.querySelectorAll('[data-edit]').forEach(e=>e.onclick=()=>{
     const c=S.cards.find(x=>x.id==e.dataset.edit);editId=c.id;
-    $('f_char').value=c.char;$('f_name').value=c.name;$('f_attr').value=c.attr;$('f_type').value=c.type;$('f_rare').value=c.rare;
-    $('f_atk100').value=c.atk100??'';$('f_hp100').value=c.hp100??'';$('f_atk120').value=c.atk120??'';$('f_hp120').value=c.hp120??'';$('f_grow').value=c.grow;$('f_m3').checked=c.m3;$('f_magic').value=c.magic;$('f_duo').value=c.duo;
+    $('f_char').value=c.char;$('f_name').value=c.name;$('f_type').value=c.type;$('f_rare').value=c.rare;
+    $('f_atk100').value=c.atk100??'';$('f_hp100').value=c.hp100??'';$('f_atk120').value=c.atk120??'';$('f_hp120').value=c.hp120??'';
+    $('f_grow').value=c.grow;$('f_m3').checked=c.m3;$('f_duo').value=c.duo;
+    c.magics.forEach((m,i)=>{$('f_a'+(i+1)).value=m.attr||'無';$('f_d'+(i+1)).value=m.detail});
+    syncM3();
     $('formTitle').textContent='カードを編集';$('addBtn').textContent='更新';$('cancelEdit').style.display='';
     scrollTo({top:0,behavior:'smooth'});
   });
+}
+function renderDb(){
+  $('dbCnt').textContent=CARD_DB.length;
+  const b=$('dbBox');
+  if(!CARD_DB.length){b.innerHTML='<p class="mut">現在、内蔵データは0件です（公開ソースから検証できた分のみ収録する方針のため）。カード詳細は手入力か一括登録で追加してください。</p>';return}
+  b.innerHTML='<div class="row"><input id="dbQ" placeholder="キャラ名・カード名で検索" style="max-width:260px"></div><div class="tbl" id="dbList"></div>';
+  const draw=()=>{const q=$('dbQ').value.trim();
+    const l=CARD_DB.map((c,i)=>({c,i})).filter(x=>!q||(x.c.char+x.c.name).includes(q)).slice(0,100);
+    $('dbList').innerHTML='<table>'+l.map(x=>`<tr><td><button class="sec sm" data-db="${x.i}">所有に追加</button></td><td>${esc(x.c.char)}</td><td>${esc(x.c.name)}</td><td>${x.c.rare}</td><td>${x.c.magics.map(m=>m.attr?tag(m.attr):'').join('')}</td></tr>`).join('')+'</table>';
+    $('dbList').querySelectorAll('[data-db]').forEach(e=>e.onclick=()=>{const d=CARD_DB[e.dataset.db];S.cards.push(norm({cards:[{...d,use:true}]}).cards[0]);S.cards[S.cards.length-1].id=S.seq++;save();renderCards()});};
+  $('dbQ').oninput=draw;draw();
 }
 
 /* rules */
@@ -271,7 +320,8 @@ function renderRules(){
     h+=`<div class="card" style="background:#181523"><b>${r.name}</b> <span class="mut">${esc(r.note)}</span>
     <div class="mults">`+ATTRS.map(a=>`<label>${a}倍率<input type="number" step="0.05" min="0" data-r="${k}" data-a="${a}" value="${r.m[a]}"></label>`).join('')+
     `<label>ATK重み<input type="number" step="0.1" min="0" data-r="${k}" data-w="atk" value="${r.atk}"></label>
-     <label>HP重み<input type="number" step="0.1" min="0" data-r="${k}" data-w="hp" value="${r.hp}"></label></div></div>`;
+     <label>HP重み<input type="number" step="0.1" min="0" data-r="${k}" data-w="hp" value="${r.hp}"></label>
+     <label>デュオ加点/組<input type="number" step="0.01" min="0" data-r="${k}" data-w="duo" value="${r.duo}"></label></div></div>`;
   }
   $('ruleBox').innerHTML=h;
   $('ruleBox').querySelectorAll('input').forEach(i=>i.onchange=()=>{
@@ -280,65 +330,61 @@ function renderRules(){
     save();
   });
 }
-$('m3bonus').onchange=()=>{const v=parseFloat($('m3bonus').value);if(!isNaN(v)){S.m3bonus=v;save()}};
 $('resetRules').onclick=()=>{S.rules=DEFAULT_RULES();save();renderRules();};
 
-/* optimizer */
+/* optimizer：カードは使用可能マジック(M1,M2,解放済みならM3)から、その試験で有利な2つを使う */
+function pickMagics(rule,c){
+  const u=usableMagics(c).filter(m=>m.attr).map(m=>({m,v:rule.m[m.attr]}));
+  u.sort((a,b)=>b.v-a.v);
+  const ch=u.slice(0,2);
+  return {chosen:ch.map(x=>x.m),mult:ch.reduce((p,x)=>p+x.v,0)/Math.max(1,ch.length)};
+}
 function cardBase(c,maxA,maxH){
   const e=RARE_EST[c.rare]||0.7,sa=stat(c,'atk'),sh=stat(c,'hp');
-  const a=(sa==null?e*maxA:sa)/maxA, h=(sh==null?e*maxH:sh)/maxH;
-  return {a,h};
+  return {a:(sa==null?e*maxA:sa)/maxA,h:(sh==null?e*maxH:sh)/maxH};
 }
 function solve(rule,pool,N,K,uniq){
   const maxA=Math.max(1,...pool.map(c=>stat(c,'atk')||0)),maxH=Math.max(1,...pool.map(c=>stat(c,'hp')||0));
-  const sc=pool.map(c=>{const b=cardBase(c,maxA,maxH);return {c,s:1000*(rule.atk*b.a+rule.hp*b.h)*rule.m[c.attr]*(c.m3?1+(S.m3bonus||0)/100:1)}});
-  // candidates: top K per attribute
-  let cand=[];
-  ATTRS.forEach(a=>{cand.push(...sc.filter(x=>x.c.attr===a).sort((p,q)=>q.s-p.s).slice(0,K))});
-  cand.sort((p,q)=>q.s-p.s);
+  let cand=pool.map(c=>{const b=cardBase(c,maxA,maxH),p=pickMagics(rule,c);
+    return {c,chosen:p.chosen,s:1000*(rule.atk*b.a+rule.hp*b.h)*p.mult,
+      attrs:new Set(usableMagics(c).map(m=>m.attr)),hasNone:usableMagics(c).some(m=>m.attr==='無')}});
+  cand.sort((p,q)=>q.s-p.s);cand=cand.slice(0,K);
   const n=cand.length;if(n<N)return null;
-  const best=[]; // {score,idx}
-  const pick=new Array(N);
+  const best=[],pick=new Array(N);
   function leaf(sum){
-    let mult=1;
     const chars=new Set();
     for(let i=0;i<N;i++)chars.add(cand[pick[i]].c.char);
     if(uniq&&chars.size<N)return;
     let duo=0;
     for(let i=0;i<N;i++){const d=cand[pick[i]].c.duo;if(d&&chars.has(d)&&d!==cand[pick[i]].c.char)duo++;}
-    mult+=Math.min(duo,N)*0.03;
+    let mult=1+duo*rule.duo;
     if(rule.balance){
-      const cnt={火:0,水:0,木:0,無:0};
-      for(let i=0;i<N;i++)cnt[cand[pick[i]].c.attr]++;
-      const spread=(cnt.火>0)+(cnt.水>0)+(cnt.木>0);
-      mult+=spread*0.04; if(cnt.無===2)mult+=0.04; else if(cnt.無===1||cnt.無===3)mult+=0.02;
+      const cov=new Set();let none=0;
+      for(let i=0;i<N;i++){const x=cand[pick[i]];x.attrs.forEach(a=>cov.add(a));if(x.hasNone)none++;}
+      mult+=(['火','水','木'].filter(a=>cov.has(a)).length)*0.04;
+      mult+= none===2?0.04:(none===1||none===3)?0.02:0;
     }
     const total=sum*mult;
     if(best.length<3||total>best[best.length-1].score){
-      best.push({score:total,idx:pick.slice(),duo,mult});best.sort((a,b)=>b.score-a.score);if(best.length>3)best.pop();
+      best.push({score:total,idx:pick.slice(),duo});best.sort((a,b)=>b.score-a.score);if(best.length>3)best.pop();
     }
   }
   (function rec(start,depth,sum){
     if(depth===N){leaf(sum);return}
     for(let i=start;i<=n-(N-depth);i++){pick[depth]=i;rec(i+1,depth+1,sum+cand[i].s)}
   })(0,0,0);
-  return best.map(b=>({score:b.score,duo:b.duo,mult:b.mult,members:b.idx.map(i=>cand[i])}));
-}
-function attrSummary(ms){
-  const cnt={火:0,水:0,木:0,無:0};ms.forEach(m=>cnt[m.c.attr]++);
-  return ATTRS.filter(a=>cnt[a]).map(a=>`<span class="tag a${a}">${a}×${cnt[a]}</span>`).join(' ');
+  return best.map(b=>({score:b.score,duo:b.duo,members:b.idx.map(i=>cand[i])}));
 }
 $('runBtn').onclick=()=>{
   S.deck=Math.max(3,Math.min(6,parseInt($('deckN').value)||5));
-  S.topK=Math.max(5,Math.min(16,parseInt($('topK').value)||10));
+  S.topK=Math.max(8,Math.min(40,parseInt($('topK').value)||24));
   S.uniq=$('uniq').checked;save();
   const pool=S.cards.filter(c=>c.use);
   const out=$('out');
   if(pool.length<S.deck){out.innerHTML=`<div class="card warn">編成には使用中のカードが${S.deck}枚以上必要です（現在${pool.length}枚）。</div>`;return}
   $('runMsg').textContent='計算中…';out.innerHTML='';
   setTimeout(()=>{
-    let h='';
-    const t0=performance.now();
+    let h='';const t0=performance.now();
     for(const k in S.rules){
       const rule=S.rules[k];
       const res=solve(rule,pool,S.deck,S.topK,S.uniq);
@@ -346,10 +392,12 @@ $('runBtn').onclick=()=>{
       if(!res||!res.length){h+='<p class="warn">条件を満たす編成が作れませんでした（同一キャラ制限などを確認してください）。</p></div>';continue}
       res.forEach((t,i)=>{
         h+=`<div class="team ${i?'':'first'}"><div><span class="mut">${i+1}位</span> <span class="score">${Math.round(t.score)}</span>
-        ${attrSummary(t.members)} ${t.duo?`<span class="mut">デュオ成立×${t.duo}</span>`:''}</div><div class="members">`+
-        t.members.map(m=>`<div class="m"><span class="tag a${m.c.attr}">${m.c.attr}</span> <b>${esc(m.c.char)}</b>
-          <small>${esc(m.c.name||'')} ${m.c.rare}/${m.c.type}</small>
-          <small>ATK ${stat(m.c,'atk')??'推定'} / HP ${stat(m.c,'hp')??'推定'}（Lv${m.c.grow}${m.c.m3?'・M3':''}）</small>${m.c.magic?`<small>${esc(m.c.magic)}</small>`:''}</div>`).join('')+'</div></div>';
+        ${t.duo?`<span class="mut">デュオ成立×${t.duo}</span>`:''}</div><div class="members">`+
+        t.members.map(m=>`<div class="m"><b>${esc(m.c.char)}</b> <span class="mut">${m.c.rare}</span>
+          <small>${esc(m.c.name||'')} ${m.c.type}</small>
+          <small>使用マジック：${m.chosen.map(x=>tag(x.attr)).join(' ')}</small>
+          <small>ATK ${stat(m.c,'atk')??'推定'} / HP ${stat(m.c,'hp')??'推定'}（Lv${m.c.grow}${m.c.m3?'・M3解放':''}）</small>
+          ${m.chosen.filter(x=>x.detail).map(x=>`<small>${esc(x.detail)}</small>`).join('')}</div>`).join('')+'</div></div>';
       });
       h+='</div>';
     }
@@ -373,21 +421,9 @@ $('clearBtn').onclick=()=>{
   if($('clearBtn').dataset.sure){S=norm({});save();init();$('clearBtn').textContent='全削除';delete $('clearBtn').dataset.sure;$('dataMsg').textContent='削除しました'}
   else{$('clearBtn').dataset.sure=1;$('clearBtn').textContent='本当に削除？もう一度押す';setTimeout(()=>{delete $('clearBtn').dataset.sure;$('clearBtn').textContent='全削除'},3000)}
 };
-function renderDb(){
-  $('dbCnt').textContent=CARD_DB.length;
-  const b=$('dbBox');
-  if(!CARD_DB.length){b.innerHTML='<p class="mut">現在、内蔵データは0件です（公開ソースから検証できた分のみ収録する方針のため）。カード詳細は手入力か一括登録で追加してください。</p>';return}
-  b.innerHTML='<div class="row"><input id="dbQ" placeholder="キャラ名・カード名で検索" style="max-width:260px"></div><div class="tbl" id="dbList"></div>';
-  const draw=()=>{const q=$('dbQ').value.trim();
-    const l=CARD_DB.map((c,i)=>({c,i})).filter(x=>!q||(x.c.char+x.c.name).includes(q)).slice(0,100);
-    $('dbList').innerHTML='<table>'+l.map(x=>`<tr><td><button class="sec sm" data-db="${x.i}">所有に追加</button></td><td>${esc(x.c.char)}</td><td>${esc(x.c.name)}</td><td><span class="tag a${x.c.attr}">${x.c.attr}</span></td><td>${x.c.rare}</td></tr>`).join('')+'</table>';
-    $('dbList').querySelectorAll('[data-db]').forEach(e=>e.onclick=()=>{const d=CARD_DB[e.dataset.db];S.cards.push({...d,id:S.seq++,grow:'120',m3:false,use:true});save();renderCards()});};
-  $('dbQ').oninput=draw;draw();
-}
 function init(){
-  $('m3bonus').value=S.m3bonus;renderDb();
   $('deckN').value=S.deck;$('topK').value=S.topK;$('uniq').checked=S.uniq;
-  renderCards();renderRules();
+  renderDb();renderCards();renderRules();syncM3();
 }
 init();
 </script>
